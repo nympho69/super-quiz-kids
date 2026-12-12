@@ -1,0 +1,40 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.superquiz.pavelartur'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.superquiz.pavelartur"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+tasks.register('syncWebAssets', Copy) {
+    from("${rootDir}/../web") {
+        exclude 'assets/app_icon.ico'
+    }
+    into("${projectDir}/src/main/assets/web")
+}
+
+preBuild.dependsOn(syncWebAssets)
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.11.0'
+}

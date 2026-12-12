@@ -1,0 +1,10 @@
+.venv/
+build/
+dist/
+*.spec
+__pycache__/
+*.pyc
+android/.gradle/
+android/app/build/
+android/app/src/main/assets/web/
+android/local.properties
