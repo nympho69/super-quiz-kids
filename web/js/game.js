@@ -6,6 +6,8 @@ import { FOODS } from './data/food.js';
 import { SPACE } from './data/space.js';
 import { VEHICLES } from './data/vehicles.js';
 import { OCEAN } from './data/ocean.js';
+import { SHAPES } from './data/geometry.js';
+import { generateArithmeticRound } from './data/arithmetic.js';
 import { t } from './i18n.js';
 
 export const ROUND_LENGTH = 8;
@@ -152,6 +154,23 @@ function buildSymbolQuestion(type, item, pool) {
   };
 }
 
+function buildShapeQuestion(item) {
+  const options = shuffle([item, ...pickDistractors(SHAPES, item.id, 3)]);
+  return {
+    type: 'geometry',
+    correctId: item.id,
+    getPrompt: (lang) => item.question[lang],
+    getFact: (lang) => item.fact[lang],
+    getCorrectName: (lang) => item.name[lang],
+    options: options.map((opt) => ({
+      id: opt.id,
+      kind: 'shape',
+      svg: opt.svg,
+      getLabel: (lang) => opt.name[lang],
+    })),
+  };
+}
+
 export function generateRound(categoryId, { flagLevel = 'easy', capitalLevel = 'easy' } = {}) {
   if (categoryId === 'dinosaurs') {
     return shuffle(DINOSAURS).slice(0, ROUND_LENGTH).map(buildDinosaurQuestion);
@@ -188,6 +207,12 @@ export function generateRound(categoryId, { flagLevel = 'easy', capitalLevel = '
   }
   if (categoryId === 'ocean') {
     return shuffle(OCEAN).slice(0, ROUND_LENGTH).map((item) => buildSymbolQuestion('ocean', item, OCEAN));
+  }
+  if (categoryId === 'arithmetic') {
+    return generateArithmeticRound(ROUND_LENGTH);
+  }
+  if (categoryId === 'geometry') {
+    return shuffle(SHAPES).slice(0, ROUND_LENGTH).map(buildShapeQuestion);
   }
 
   // Super Mix across all themes

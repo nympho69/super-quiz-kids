@@ -14,6 +14,8 @@ const CATEGORY_CARDS = [
   { id: 'space', emoji: '🪐', color: '#6366F1', shadow: '#4338CA', bg: '#E0E7FF' },
   { id: 'vehicles', emoji: '🚒', color: '#F59E0B', shadow: '#B45309', bg: '#FEF3C7' },
   { id: 'ocean', emoji: '🦈', color: '#06B6D4', shadow: '#0E7490', bg: '#CFFAFE' },
+  { id: 'arithmetic', emoji: '🧮', color: '#16A34A', shadow: '#166534', bg: '#DCFCE7' },
+  { id: 'geometry', emoji: '🔷', color: '#3B82F6', shadow: '#1D4ED8', bg: '#DBEAFE' },
   { id: 'memory', emoji: '🃏', color: '#10B981', shadow: '#047857', bg: '#D1FAE5' },
   { id: 'mix', emoji: '🌈', color: '#EAB308', shadow: '#A16207', bg: '#FEF9C3' },
 ];
@@ -718,6 +720,19 @@ class QuizApp {
         <div class="opt-label opt-label-lg">${opt.getLabel(this.lang)}</div>
       `;
     }
+    if (opt.kind === 'shape') {
+      return `
+        <div class="opt-shape-wrap">${opt.svg}</div>
+        ${isSolvedCorrect ? `<div class="opt-label opt-flag-reveal">${opt.getLabel(this.lang)}</div>` : ''}
+      `;
+    }
+    if (opt.kind === 'number') {
+      const dots = Array.from({ length: opt.value }, () => `<span class="opt-dot" style="background:${opt.color}"></span>`).join('');
+      return `
+        <div class="opt-number" style="color:${opt.color}">${opt.value}</div>
+        <div class="opt-dots">${dots}</div>
+      `;
+    }
     if (opt.kind === 'country') {
       return `
         <div class="opt-flag-wrap">${opt.svg}</div>
@@ -730,6 +745,45 @@ class QuizApp {
         <span class="opt-symbol-lg">${opt.symbol}</span>
       </div>
       <div class="opt-label opt-label-lg">${opt.getLabel(this.lang)}</div>
+    `;
+  }
+
+  renderMathVisual(visual) {
+    if (!visual) return '';
+    const renderDino = (gone = false) => `
+      <div class="math-dino ${gone ? 'gone' : ''}">
+        <img src="${visual.dinoImage}" alt="dino" />
+        ${gone ? '<span class="math-gone-x">✕</span>' : ''}
+      </div>
+    `;
+
+    if (visual.mode === 'count') {
+      const dinos = Array.from({ length: visual.a }, () => renderDino(false)).join('');
+      return `<div class="math-stage"><div class="math-group">${dinos}</div></div>`;
+    }
+    if (visual.mode === 'add') {
+      const left = Array.from({ length: visual.a }, () => renderDino(false)).join('');
+      const right = Array.from({ length: visual.b }, () => renderDino(false)).join('');
+      return `
+        <div class="math-stage">
+          <div class="math-group">${left}</div>
+          <div class="math-op">+</div>
+          <div class="math-group">${right}</div>
+          <div class="math-op">= ?</div>
+        </div>
+      `;
+    }
+    // sub
+    const keep = visual.a - visual.b;
+    const dinos = [
+      ...Array.from({ length: keep }, () => renderDino(false)),
+      ...Array.from({ length: visual.b }, () => renderDino(true)),
+    ].join('');
+    return `
+      <div class="math-stage">
+        <div class="math-group">${dinos}</div>
+        <div class="math-eq-pill">${visual.a} − ${visual.b} = ?</div>
+      </div>
     `;
   }
 
@@ -767,6 +821,8 @@ class QuizApp {
           <div class="question-text">${q.getPrompt(this.lang)}</div>
           <button class="speak-btn" id="btn-speak" title="${t(this.lang, 'repeatVoice')}">🔊</button>
         </div>
+
+        ${this.renderMathVisual(q.mathVisual)}
 
         <div class="options-grid">${optionsHtml}</div>
 

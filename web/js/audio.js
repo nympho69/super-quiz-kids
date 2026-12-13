@@ -6,6 +6,8 @@ class SoundManager {
     this.soundEnabled = true;
     this.voiceEnabled = true;
     this.voices = [];
+    this.currentAudio = null;
+    this.speechSeq = 0;
 
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       const loadVoices = () => {
@@ -80,6 +82,16 @@ class SoundManager {
   }
 
   stopSpeech() {
+    this.speechSeq += 1;
+    if (this.currentAudio) {
+      try {
+        this.currentAudio.pause();
+        this.currentAudio.currentTime = 0;
+      } catch {
+        // ignore
+      }
+      this.currentAudio = null;
+    }
     if (typeof window !== 'undefined' && window.AndroidTTS?.stop) {
       try {
         window.AndroidTTS.stop();
@@ -96,37 +108,55 @@ class SoundManager {
     }
   }
 
-  speak(text, langCode = 'ru') {
+  async speak(text, langCode = 'ru') {
     if (!this.voiceEnabled || !text) return;
+    this.stopSpeech();
+    const mySeq = this.speechSeq;
     const langMeta = LANGUAGES.find((l) => l.code === langCode) || LANGUAGES[0];
 
+    // 1. Android APK native + cached online TTS bridge
     if (typeof window !== 'undefined' && window.AndroidTTS?.speak) {
       try {
         window.AndroidTTS.speak(text, langMeta.speechLang);
         return;
       } catch {
-        // fallback to Web Speech API
+        // fallback below
       }
     }
 
+    // 2. Windows .exe (pywebview) cached RU/UK/EN neural-quality TTS
+    if (typeof window !== 'undefined' && window.pywebview?.api?.get_tts_audio) {
+      try {
+        const dataUri = await window.pywebview.api.get_tts_audio(text, langCode);
+        if (mySeq !== this.speechSeq) return;
+        if (dataUri) {
+          const player = new Audio(dataUri);
+          this.currentAudio = player;
+          player.play().catch(() => {});
+          return;
+        }
+      } catch {
+        // fallback to speechSynthesis below
+      }
+    }
+
+    // 3. Browser Web Speech API (only if matching voice exists or EN)
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
 
     try {
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = langMeta.speechLang;
-      utter.rate = 0.94;
-      utter.pitch = 1.08;
-
       const voices = this.voices.length ? this.voices : window.speechSynthesis.getVoices();
       const prefix = langCode.toLowerCase();
       const match =
         voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(prefix)) ||
         voices.find((v) => v.lang && v.lang.toLowerCase().includes(prefix));
+
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = langMeta.speechLang;
+      utter.rate = 0.94;
+      utter.pitch = 1.06;
       if (match) {
         utter.voice = match;
       }
-
       window.speechSynthesis.speak(utter);
     } catch {
       // Speech synthesis not available
