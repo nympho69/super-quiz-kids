@@ -8,7 +8,9 @@ cd /d "%~dp0"
   --name "SuperQuiz" ^
   --icon "web\assets\app_icon.ico" ^
   --add-data "web;web" ^
-  --hidden-import "clr" ^
+  --collect-data "certifi" ^
+  --hidden-import "edge_tts" ^
+  --hidden-import "aiohttp" ^
   main.py
 echo.
 echo Build finished! Check dist\SuperQuiz.exe
